@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Botano - Piano Plante (Démo Interactive)</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #102a1c;
+      color: #e8f5e9;
+      padding: 20px;
+      max-width: 500px;
+      margin: auto;
+    }
+    h1 { color: #76ff03; text-align: center; }
+    .card {
+      background: #1b4332;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+    }
+    button, select, input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border-radius: 8px;
+      border: none;
+      font-size: 15px;
+      box-sizing: border-box;
+    }
+    textarea { height: 80px; font-family: sans-serif; }
+    button {
+      background: #76ff03;
+      color: #102a1c;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:active { opacity: 0.85; }
+    .banner-update {
+      background: #ff6f00;
+      color: #ffffff;
+      padding: 15px;
+      border-radius: 12px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+    .banner-update button {
+      background: #ffffff;
+      color: #d84315;
+      font-size: 16px;
+      margin-top: 10px;
+    }
+    .alert {
+      background: #2e7d32;
+      padding: 10px;
+      border-radius: 8px;
+      border-left: 5px solid #76ff03;
+      margin-bottom: 15px;
+    }
+    .msg-box {
+      background: #0e2216;
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 8px;
+      word-break: break-word;
+    }
+    .badge {
+      background: #00e676;
+      color: #102a1c;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+    .step { display: none; }
+    .step.active { display: block; }
+    .footer-copy {
+      text-align: center;
+      margin-top: 25px;
+      font-size: 12px;
+      color: #81c784;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Panneau de simulation sans ESP32 */
+    .sim-bar {
+      background: #0b1f14;
+      border: 1px dashed #00e676;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .sim-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .sim-btn {
+      background: #2d6a4f;
+      color: #e8f5e9;
+      font-size: 12px;
+      padding: 8px;
+      margin-top: 0;
+    }
+    .led-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .led-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #05110a;
+      border: 2px solid #52b788;
+      box-shadow: none;
+      transition: background-color 0.08s, box-shadow 0.08s;
+      flex-shrink: 0;
+    }
+    .leaf-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .leaf-btn {
+      margin-top: 0;
+      padding: 10px 6px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sim-bar">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong>🧪 Simulateur Web (sans ESP32)</strong>
+      <span id="powerBadge" class="badge">ON</span>
+    </div>
+    <div class="led-wrap">
+      <span>DEL RGB simulée (GPIO 16/17/18) :</span>
+      <div id="simLed" class="led-dot" title="État DEL RGB"></div>
+    </div>
+    <div class="leaf-grid" id="simLeaves"></div>
+    <div class="sim-row">
+      <button type="button" class="sim-btn" onclick="toggleMode()">🔀 Vue Assistant / Accueil</button>
+      <button type="button" class="sim-btn" onclick="togglePower()">⏻ Bouton ON/OFF</button>
+      <button type="button" class="sim-btn" onclick="toggleFakeUpdate()">🚀 Simuler MAJ OTA</button>
+      <button type="button" class="sim-btn" onclick="simulateCreatorReply()">📩 Simuler réponse</button>
+    </div>
+  </div>
+
+  <div id="app"></div>
+
+  <script>
+    const CURRENT_VERSION = "1.0.1";
+    const GITHUB_REPO = "gnof-the-shark/botano";
+    const AVAILABLE_NOTES = [
+      { name: "Do4", freq: 262 },
+      { name: "Ré4", freq: 294 },
+      { name: "Mi4", freq: 330 },
+      { name: "Fa4", freq: 349 },
+      { name: "Sol4", freq: 392 },
+      { name: "La4", freq: 440 },
+      { name: "Si4", freq: 494 },
+      { name: "Do5", freq: 523 }
+    ];
+    const LED_COLORS = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+
+    const DEFAULT_STATE = {
+      isConfigured: true,
+      systemActive: true,
+      leafNoteIdx: [0, 1, 2, 4],
+      sensitivityPct: 78,
+      savedSSID: "",
+      savedPass: "",
+      lastUserMessage: "",
+      lastCreatorReply: "Aucune réponse pour le moment.",
+      supportStatusMsg: "",
+      updateAvailable: false,
+      newVersionStr: "",
+      updateStatusMessage: "",
+      wizardStep: 1
+    };
+
+    let state = loadState();
+    let audioCtx = null;
+    let activeTimers = [];
+    let clickCount = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem("botano_sim_state_v1");
+        if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
+      } catch (_) {}
+      return { ...DEFAULT_STATE };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("botano_sim_state_v1", JSON.stringify(state));
+      } catch (_) {}
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function setSimLed(hex) {
+      const led = document.getElementById("simLed");
+      if (!led) return;
+      if (!state.systemActive || !hex) {
+        led.style.backgroundColor = "#05110a";
+        led.style.boxShadow = "none";
+      } else {
+        led.style.backgroundColor = hex;
+        led.style.boxShadow = "0 0 14px " + hex;
+      }
+    }
+
+    function stopPlayback() {
+      activeTimers.forEach(t => clearTimeout(t));
+      activeTimers = [];
+      setSimLed(null);
+    }
+
+    function playToneWeb(freq, durationMs) {
+      if (!state.systemActive || freq <= 0) return;
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + durationMs / 1000);
+    }
+
+    function playSequence(notes, durs, colors, gapMs) {
+      if (!state.systemActive) return;
+      stopPlayback();
+      let elapsed = 0;
+      notes.forEach((freq, i) => {
+        const dur = durs[i];
+        const col = typeof colors === "function" ? colors(i) : colors[i % colors.length];
+        activeTimers.push(setTimeout(() => {
+          setSimLed(col);
+          playToneWeb(freq, dur);
+        }, elapsed));
+        activeTimers.push(setTimeout(() => {
+          setSimLed(null);
+        }, elapsed + dur));
+        elapsed += dur + gapMs;
+      });
+    }
+
+    function playStartupFanfare() {
+      playSequence(
+        [392, 523, 392, 523, 659, 784],
+        [120, 120, 120, 120, 180, 350],
+        ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF"],
+        40
+      );
+    }
+
+    function playSong(songId) {
+      if (!state.systemActive) {
+        alert("Botano est en mode OFF (appuyez sur le bouton ON/OFF du simulateur).");
+        return;
+      }
+      if (songId === 1) {
+        playSequence(
+          [262, 330, 392, 523, 392, 330, 294, 349, 440, 392],
+          [180, 180, 180, 300, 180, 180, 180, 180, 250, 400],
+          i => LED_COLORS[state.leafNoteIdx[i % 4] % 4] || LED_COLORS[i % 4],
+          40
+        );
+      } else if (songId === 2) {
+        playSequence(
+          [262, 349, 349, 349, 392, 349, 349, 392, 440, 392, 349],
+          [300, 300, 300, 300, 300, 450, 150, 300, 300, 300, 500],
+          i => (i % 2 === 0 ? "#FF0000" : "#00FF00"),
+          50
+        );
+      } else if (songId === 3) {
+        playSequence(
+          [330, 330, 330, 330, 330, 330, 330, 392, 262, 294, 330],
+          [200, 200, 400, 200, 200, 400, 200, 200, 300, 150, 600],
+          i => (i % 2 === 0 ? "#00FFFF" : "#FFFFFF"),
+          50
+        );
+      } else if (songId === 4) {
+        // Mon beau sapin
+        playSequence(
+          [262, 349, 349, 349, 392, 440, 440, 440, 440, 392, 440, 466, 330, 392, 349],
+          [250, 250, 150, 450, 250, 250, 150, 450, 200, 200, 200, 400, 350, 350, 600],
+          i => (i % 2 === 0 ? "#00FF00" : "#FFAA00"),
+          45
+        );
+      }
+    }
+
+    function touchLeaf(idx) {
+      if (!state.systemActive) return;
+      stopPlayback();
+      const note = AVAILABLE_NOTES[state.leafNoteIdx[idx]];
+      setSimLed(LED_COLORS[idx]);
+      playToneWeb(note.freq, 320);
+      activeTimers.push(setTimeout(() => setSimLed(null), 320));
+    }
+
+    function nextStep(s) {
+      state.wizardStep = s;
+      document.querySelectorAll(".step").forEach(e => e.classList.remove("active"));
+      const el = document.getElementById("step" + s);
+      if (el) el.classList.add("active");
+    }
+
+    function toggleMode() {
+      state.isConfigured = !state.isConfigured;
+      state.wizardStep = 1;
+      saveState();
+      render();
+    }
+
+    function togglePower() {
+      state.systemActive = !state.systemActive;
+      if (!state.systemActive) {
+        stopPlayback();
+      } else {
+        playStartupFanfare();
+      }
+      saveState();
+      renderSimBar();
+    }
+
+    function toggleFakeUpdate() {
+      state.isConfigured = true;
+      state.updateAvailable = !state.updateAvailable;
+      state.newVersionStr = state.updateAvailable ? "1.0.2" : "";
+      state.updateStatusMessage = state.updateAvailable ? "" : "✅ Botano est à jour (v" + CURRENT_VERSION + ").";
+      saveState();
+      render();
+    }
+
+    function simulateCreatorReply() {
+      const reply = prompt("Entrez une réponse simulée de Christophe :", "Merci pour ton message ! Tout fonctionne bien ?");
+      if (reply !== null && reply.trim() !== "") {
+        state.lastCreatorReply = reply.trim();
+        state.isConfigured = true;
+        saveState();
+        render();
+      }
+    }
+
+    function handleWizardSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      for (let i = 0; i < 4; i++) {
+        state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
+      }
+      state.sensitivityPct = parseInt(fd.get("sens"), 10);
+      state.savedSSID = String(fd.get("wifi_ssid") || "");
+      state.savedPass = String(fd.get("wifi_pass") || "");
+      state.isConfigured = true;
+      saveState();
+      render();
+    }
+
+    function handleSupportSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const msg = String(fd.get("user_msg") || "").trim();
+      if (!msg) return;
+      state.lastUserMessage = msg;
+      state.supportStatusMsg = state.savedSSID
+        ? "✉️ [Démo] Message simulé envoyé à christophewhite14@gmail.com !"
+        : "⚠️ Connectez d'abord Botano à votre réseau Wi-Fi domestique pour envoyer un message.";
+      saveState();
+      render();
+    }
+
+    async function handleWifiSubmit(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.savedSSID = String(fd.get("wifi_ssid") || "");
+      state.savedPass = String(fd.get("wifi_pass") || "");
+      state.updateAvailable = false;
+      state.updateStatusMessage = "⏳ Vérification sur GitHub...";
+      saveState();
+      render();
+
+      try {
+        const res = await fetch("https://raw.githubusercontent.com/" + GITHUB_REPO + "/main/version.txt?t=" + Date.now());
+        if (res.ok) {
+          const remoteVer = (await res.text()).trim();
+          if (remoteVer && remoteVer !== CURRENT_VERSION) {
+            state.updateAvailable = true;
+            state.newVersionStr = remoteVer;
+            state.updateStatusMessage = "🚀 <b>Mise à jour disponible (v" + escapeHtml(remoteVer) + ") !</b>";
+          } else {
+            state.updateStatusMessage = "✅ Wi-Fi simulé connecté ! Version GitHub en ligne : v" + escapeHtml(remoteVer || CURRENT_VERSION) + " (à jour).";
+          }
+        } else {
+          state.updateStatusMessage = "⚠️ Impossible de lire version.txt sur GitHub (HTTP " + res.status + ").";
+        }
+      } catch (_) {
+        state.updateStatusMessage = "✅ Wi-Fi simulé enregistré (vérification GitHub hors ligne impossible).";
+      }
+      saveState();
+      render();
+    }
+
+    function handleSaveLeaves(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      for (let i = 0; i < 4; i++) {
+        state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
+      }
+      state.sensitivityPct = parseInt(fd.get("sens"), 10);
+      saveState();
+      render();
+    }
+
+    function handleInstallUpdate(e) {
+      e.preventDefault();
+      state.updateAvailable = false;
+      state.updateStatusMessage = "✅ [Démo] Mise à jour OTA v" + escapeHtml(state.newVersionStr) + " simulée avec succès !";
+      state.newVersionStr = "";
+      saveState();
+      render();
+    }
+
+    function handleCalibrate() {
+      playToneWeb(523, 90);
+      setSimLed("#00E676");
+      setTimeout(() => setSimLed(null), 250);
+      alert("Feuilles recalibrées ! (simulation)");
+    }
+
+    function handleCopyClick() {
+      clickCount++;
+      if (clickCount >= 8) {
+        if (confirm("⚠️ RÉINITIALISATION D'USINE\n\nVoulez-vous vraiment effacer tous les réglages et remettre Botano en mode configuration d'usine ?")) {
+          localStorage.removeItem("botano_sim_state_v1");
+          state = { ...DEFAULT_STATE, isConfigured: false, wizardStep: 1 };
+          alert("Réinitialisation en cours... L'ESP32 redémarre (simulation).");
+          render();
+        }
+        clickCount = 0;
+      }
+    }
+
+    function renderSimBar() {
+      const badge = document.getElementById("powerBadge");
+      badge.textContent = state.systemActive ? "ON" : "OFF";
+      badge.style.background = state.systemActive ? "#00e676" : "#ef5350";
+      badge.style.color = state.systemActive ? "#102a1c" : "#ffffff";
+
+      const leavesEl = document.getElementById("simLeaves");
+      leavesEl.innerHTML = [0, 1, 2, 3].map(i => {
+        const noteName = AVAILABLE_NOTES[state.leafNoteIdx[i]].name;
+        return `<button type="button" class="leaf-btn" style="border-left:6px solid ${LED_COLORS[i]};" onclick="touchLeaf(${i})">🌿 Feuille ${i + 1} (${noteName})</button>`;
+      }).join("");
+    }
+
+    function renderNoteOptions(selectedIdx) {
+      return AVAILABLE_NOTES.map((n, idx) =>
+        `<option value="${idx}"${selectedIdx === idx ? " selected" : ""}>${n.name}</option>`
+      ).join("");
+    }
+
+    function render() {
+      renderSimBar();
+      const app = document.getElementById("app");
+      let html = `<h1>🌿 Botano <span class="badge">v${CURRENT_VERSION}</span></h1>`;
+
+      if (!state.isConfigured) {
+        html += `<div class="card" style="border:2px solid #76ff03;">
+          <h2 style="color:#76ff03;margin-top:0;">✨ Bienvenue sur Botano !</h2>
+          <p>Suivez les 3 étapes faciles pour configurer votre piano-plante.</p>
+        </div>
+        <form id="wizardForm">
+          <div id="step1" class="step ${state.wizardStep === 1 ? "active" : ""} card">
+            <h3>1️⃣ Étape 1 : Essai Tactile</h3>
+            <p>Touchez les feuilles de votre plante pour tester le son et les couleurs DEL.</p>
+            <button type="button" onclick="playSong(1)">▶️ Tester le Son d'Accueil</button>
+            <button type="button" onclick="nextStep(2)" style="margin-top:15px;">Continuer vers l'Étape 2 ➡️</button>
+          </div>
+          <div id="step2" class="step ${state.wizardStep === 2 ? "active" : ""} card">
+            <h3>2️⃣ Étape 2 : Notes &amp; Sensibilité</h3>`;
+        for (let i = 0; i < 4; i++) {
+          html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
+        }
+        html += `<br/><br/><label>Sensibilité tactile (${state.sensitivityPct}%) :</label>
+            <input type="range" name="sens" min="50" max="95" value="${state.sensitivityPct}" oninput="this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'">
+            <button type="button" onclick="nextStep(3)" style="margin-top:15px;">Continuer vers l'Étape 3 ➡️</button>
+          </div>
+          <div id="step3" class="step ${state.wizardStep === 3 ? "active" : ""} card">
+            <h3>3️⃣ Étape 3 : Connexion Wi-Fi &amp; Fin</h3>
+            <label>Nom du Wi-Fi domestique (SSID) :</label>
+            <input type="text" name="wifi_ssid" value="${escapeHtml(state.savedSSID)}" placeholder="Ex: MonReseauWiFi">
+            <label>Mot de passe Wi-Fi :</label>
+            <input type="password" name="wifi_pass" value="${escapeHtml(state.savedPass)}" placeholder="Mot de passe">
+            <button type="submit" style="background:#00e676;margin-top:15px;">🎉 Terminer la Configuration</button>
+          </div>
+        </form>`;
+      } else {
+        if (state.updateAvailable) {
+          html += `<div class="banner-update">
+            <h2>🚀 Mise à jour disponible !</h2>
+            <p>Une nouvelle version <b>v${escapeHtml(state.newVersionStr)}</b> est disponible sur GitHub.</p>
+            <form id="installUpdateForm">
+              <button type="submit">⚡ Installer v${escapeHtml(state.newVersionStr)} Maintenant</button>
+            </form>
+          </div>`;
+        } else if (state.updateStatusMessage) {
+          html += `<div class="alert">${state.updateStatusMessage}</div>`;
+        }
+
+        html += `<div class="card"><h3>🎵 Chansons Préprogrammées</h3>
+          <button type="button" onclick="playSong(1)">▶️ Thème Botano</button>
+          <button type="button" onclick="playSong(2)">🎄 Petit Papa Noël</button>
+          <button type="button" onclick="playSong(3)">❄️ Vive le vent</button>
+          <button type="button" onclick="playSong(4)">🌲 Mon beau sapin</button>
+        </div>`;
+
+        html += `<div class="card"><h3>💬 Support &amp; Assistance</h3>`;
+        if (state.supportStatusMsg) {
+          html += `<div class="alert">${escapeHtml(state.supportStatusMsg)}</div>`;
+        }
+        html += `<form id="supportForm">
+            <label>Posez une question à Christophe :</label>
+            <textarea name="user_msg" placeholder="Votre message..." required></textarea>
+            <button type="submit" style="background:#0288d1;color:#fff;">✉️ Envoyer le message</button>
+          </form>`;
+        if (state.lastUserMessage) {
+          html += `<div class="msg-box"><b>📤 Dernier message envoyé :</b><br/><i>${escapeHtml(state.lastUserMessage)}</i></div>`;
+        }
+        html += `<div class="msg-box"><b>📩 Réponse de Christophe :</b><br/><span style="color:#76ff03;">${escapeHtml(state.lastCreatorReply)}</span></div>
+        </div>`;
+
+        html += `<form class="card" id="wifiForm"><h3>⚙️ Connexion Wi-Fi domestique</h3>
+          <label>Nom du Wi-Fi (SSID) :</label>
+          <input type="text" name="wifi_ssid" value="${escapeHtml(state.savedSSID)}" placeholder="Ex: MonReseauWiFi" required>
+          <label>Mot de passe Wi-Fi :</label>
+          <input type="password" name="wifi_pass" value="${escapeHtml(state.savedPass)}" placeholder="Mot de passe" required>
+          <button type="submit" style="background:#00e676;">💾 Enregistrer &amp; Connexion</button>
+        </form>`;
+
+        html += `<form class="card" id="leavesForm"><h3>🍃 Configuration des Feuilles</h3>`;
+        for (let i = 0; i < 4; i++) {
+          html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
+        }
+        html += `<br/><br/><label>Sensibilité tactile (${state.sensitivityPct}%) :</label>
+          <input type="range" name="sens" min="50" max="95" value="${state.sensitivityPct}" oninput="this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'">
+          <button type="submit">💾 Enregistrer la Configuration</button>
+        </form>`;
+
+        html += `<div class="card"><button type="button" onclick="handleCalibrate()">🔄 Recalibrer les Feuilles</button></div>`;
+      }
+
+      html += `<div class="footer-copy" id="copyBtn" onclick="handleCopyClick()">
+        © 2026 Projet Botano — Édition Spéciale Cadeau de Noël
+      </div>`;
+
+      app.innerHTML = html;
+
+      const wf = document.getElementById("wizardForm");
+      if (wf) wf.addEventListener("submit", handleWizardSubmit);
+      const sf = document.getElementById("supportForm");
+      if (sf) sf.addEventListener("submit", handleSupportSubmit);
+      const wif = document.getElementById("wifiForm");
+      if (wif) wif.addEventListener("submit", handleWifiSubmit);
+      const lf = document.getElementById("leavesForm");
+      if (lf) lf.addEventListener("submit", handleSaveLeaves);
+      const iuf = document.getElementById("installUpdateForm");
+      if (iuf) iuf.addEventListener("submit", handleInstallUpdate);
+    }
+
+    render();
+  </script>
+</body>
+</html>

@@ -26,7 +26,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPUpdate.h>
 
-#define CURRENT_VERSION "1.0.0"
+#define CURRENT_VERSION "1.0.1"
 
 // --- Broches Matérielles ---
 #define AUDIO_PIN 25
@@ -156,8 +156,34 @@ void playSong(int songId) {
       setRGBHex(0xFFFFFF);
       delay(50);
     }
+  } else if (songId == 4) {
+    // Mon beau sapin
+    int notes[] = {262, 349, 349, 349, 392, 440, 440, 440, 440, 392, 440, 466, 330, 392, 349};
+    int durs[]  = {250, 250, 150, 450, 250, 250, 150, 450, 200, 200, 200, 400, 350, 350, 600};
+    for (int i = 0; i < 15; i++) {
+      setRGBHex(i % 2 == 0 ? 0x00FF00 : 0xFFAA00);
+      playTone(notes[i], durs[i]);
+      delay(45);
+    }
   }
   setRGB(0, 0, 0);
+}
+
+String escapeHtml(String s) {
+  s.replace("&", "&amp;");
+  s.replace("<", "&lt;");
+  s.replace(">", "&gt;");
+  s.replace("\"", "&quot;");
+  s.replace("'", "&#39;");
+  return s;
+}
+
+String escapeJson(String s) {
+  s.replace("\\", "\\\\");
+  s.replace("\"", "\\\"");
+  s.replace("\r", "");
+  s.replace("\n", "\\n");
+  return s;
 }
 
 void calibrateLeaves() {
@@ -222,28 +248,38 @@ bool sendSupportEmail(String userMsg) {
     return false;
   }
 
+  // URL du service d'envoi gratuit (Google Apps Script Web App ou API Mail)
+  String scriptUrl = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+  if (scriptUrl.indexOf("YOUR_SCRIPT_ID") != -1) {
+    supportStatusMsg = "⚠️ Webhook courriel non configuré dans le firmware (message enregistré localement).";
+    return false;
+  }
+
   WiFiClientSecure client;
   client.setInsecure();
 
   HTTPClient http;
-  // URL du service d'envoi gratuit (Google Apps Script Web App ou API Mail)
-  String scriptUrl = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
-  
   http.begin(client, scriptUrl);
   http.addHeader("Content-Type", "application/json");
 
-  String jsonBody = "{\"to\":\"" + destinationEmail + "\",\"message\":\"" + userMsg + "\"}";
+  String jsonBody = "{\"to\":\"" + destinationEmail + "\",\"message\":\"" + escapeJson(userMsg) + "\"}";
   int httpCode = http.POST(jsonBody);
-
   http.end();
 
-  supportStatusMsg = "✉️ Message envoyé à Christophe ! Vous recevrez sa réponse directement ici.";
-  return true;
+  if (httpCode >= 200 && httpCode < 400) {
+    supportStatusMsg = "✉️ Message envoyé à Christophe ! Vous recevrez sa réponse directement ici.";
+    return true;
+  }
+  supportStatusMsg = "❌ Échec de l'envoi (code HTTP " + String(httpCode) + ").";
+  return false;
 }
 
 // --- Verification GitHub OTA ---
-void checkGitHubVersionAuto() {
-  if (savedSSID.length() == 0) return;
+void checkGitHubVersionAuto(bool manualCheck = false) {
+  if (savedSSID.length() == 0) {
+    if (manualCheck) updateStatusMessage = "⚠️ Veuillez saisir un nom de réseau Wi-Fi.";
+    return;
+  }
 
   WiFi.mode(WIFI_AP_STA);
   WiFi.begin(savedSSID.c_str(), savedPass.c_str());
@@ -269,14 +305,34 @@ void checkGitHubVersionAuto() {
         updateAvailable = true;
         newVersionStr = remoteVersion;
         updateStatusMessage = "🚀 <b>Mise à jour disponible (v" + remoteVersion + ") !</b>";
+      } else if (manualCheck) {
+        updateStatusMessage = "✅ Wi-Fi connecté ! Botano est à jour (v" CURRENT_VERSION ").";
       }
+    } else if (manualCheck) {
+      updateStatusMessage = "⚠️ Wi-Fi connecté, mais impossible de vérifier GitHub (code " + String(httpCode) + ").";
     }
     http.end();
+  } else if (manualCheck) {
+    updateStatusMessage = "❌ Impossible de se connecter au Wi-Fi. Vérifiez le SSID et le mot de passe.";
   }
 }
 
 void performOTAUpdate() {
   if (savedSSID.length() == 0) return;
+
+  if (WiFi.status() != WL_CONNECTED) {
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.begin(savedSSID.c_str(), savedPass.c_str());
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - start < 8000) {
+      delay(250);
+    }
+  }
+  if (WiFi.status() != WL_CONNECTED) {
+    updateStatusMessage = "❌ Wi-Fi non connecté pour la mise à jour OTA.";
+    return;
+  }
+
   WiFiClientSecure client;
   client.setInsecure();
   String binUrl = "https://raw.githubusercontent.com/" + githubRepo + "/main/firmware.bin";
@@ -285,6 +341,8 @@ void performOTAUpdate() {
   if (ret == HTTP_UPDATE_OK) {
     delay(1000);
     ESP.restart();
+  } else {
+    updateStatusMessage = "❌ Échec de la mise à jour OTA : " + escapeHtml(httpUpdate.getLastErrorString());
   }
 }
 
@@ -330,15 +388,15 @@ String getHTML() {
       html += "</select>";
     }
     html += "<br/><br/><label>Sensibilité tactile (" + String(sensitivityPct) + "%) :</label>";
-    html += "<input type='range' name='sens' min='50' max='95' value='" + String(sensitivityPct) + "'>";
+    html += "<input type='range' name='sens' min='50' max='95' value='" + String(sensitivityPct) + "' oninput=\"this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'\">";
     html += "<button type='button' onclick='nextStep(3)' style='margin-top:15px;'>Continuer vers l'Étape 3 ➡️</button></div>";
 
     html += "<div id='step3' class='step card'>";
     html += "<h3>3️⃣ Étape 3 : Connexion Wi-Fi & Fin</h3>";
     html += "<label>Nom du Wi-Fi domestique (SSID) :</label>";
-    html += "<input type='text' name='wifi_ssid' value='" + savedSSID + "' placeholder='Ex: MonReseauWiFi'>";
+    html += "<input type='text' name='wifi_ssid' value='" + escapeHtml(savedSSID) + "' placeholder='Ex: MonReseauWiFi'>";
     html += "<label>Mot de passe Wi-Fi :</label>";
-    html += "<input type='password' name='wifi_pass' value='" + savedPass + "' placeholder='Mot de passe'>";
+    html += "<input type='password' name='wifi_pass' value='" + escapeHtml(savedPass) + "' placeholder='Mot de passe'>";
     html += "<button type='submit' style='background:#00e676;margin-top:15px;'>🎉 Terminer la Configuration</button></div>";
 
     html += "</form>";
@@ -347,9 +405,9 @@ String getHTML() {
     if (updateAvailable) {
       html += "<div class='banner-update'>";
       html += "<h2>🚀 Mise à jour disponible !</h2>";
-      html += "<p>Une nouvelle version <b>v" + newVersionStr + "</b> est disponible sur GitHub.</p>";
+      html += "<p>Une nouvelle version <b>v" + escapeHtml(newVersionStr) + "</b> est disponible sur GitHub.</p>";
       html += "<form action='/install_update' method='POST'>";
-      html += "<button type='submit'>⚡ Installer v" + newVersionStr + " Maintenant</button>";
+      html += "<button type='submit'>⚡ Installer v" + escapeHtml(newVersionStr) + " Maintenant</button>";
       html += "</form></div>";
     } else if (updateStatusMessage.length() > 0) {
       html += "<div class='alert'>" + updateStatusMessage + "</div>";
@@ -358,7 +416,8 @@ String getHTML() {
     html += "<div class='card'><h3>🎵 Chansons Préprogrammées</h3>";
     html += "<button onclick=\"fetch('/play?s=1')\">▶️ Thème Botano</button>";
     html += "<button onclick=\"fetch('/play?s=2')\">🎄 Petit Papa Noël</button>";
-    html += "<button onclick=\"fetch('/play?s=3')\">❄️ Vive le vent</button></div>";
+    html += "<button onclick=\"fetch('/play?s=3')\">❄️ Vive le vent</button>";
+    html += "<button onclick=\"fetch('/play?s=4')\">🌲 Mon beau sapin</button></div>";
 
     // --- ONGLET SUPPORT & COURRIEL ---
     html += "<div class='card'><h3>💬 Support & Assistance</h3>";
@@ -372,16 +431,16 @@ String getHTML() {
     html += "</form>";
 
     if (lastUserMessage.length() > 0) {
-      html += "<div class='msg-box'><b>📤 Dernier message envoyé :</b><br/><i>" + lastUserMessage + "</i></div>";
+      html += "<div class='msg-box'><b>📤 Dernier message envoyé :</b><br/><i>" + escapeHtml(lastUserMessage) + "</i></div>";
     }
-    html += "<div class='msg-box'><b>📩 Réponse de Christophe :</b><br/><span style='color:#76ff03;'>" + lastCreatorReply + "</span></div>";
+    html += "<div class='msg-box'><b>📩 Réponse de Christophe :</b><br/><span style='color:#76ff03;'>" + escapeHtml(lastCreatorReply) + "</span></div>";
     html += "</div>";
 
     html += "<form class='card' action='/update_check' method='POST'><h3>⚙️ Connexion Wi-Fi domestique</h3>";
     html += "<label>Nom du Wi-Fi (SSID) :</label>";
-    html += "<input type='text' name='wifi_ssid' value='" + savedSSID + "' placeholder='Ex: MonReseauWiFi' required>";
+    html += "<input type='text' name='wifi_ssid' value='" + escapeHtml(savedSSID) + "' placeholder='Ex: MonReseauWiFi' required>";
     html += "<label>Mot de passe Wi-Fi :</label>";
-    html += "<input type='password' name='wifi_pass' value='" + savedPass + "' placeholder='Mot de passe' required>";
+    html += "<input type='password' name='wifi_pass' value='" + escapeHtml(savedPass) + "' placeholder='Mot de passe' required>";
     html += "<button type='submit' style='background:#00e676;'>💾 Enregistrer & Connexion</button></form>";
 
     html += "<form class='card' action='/save' method='POST'><h3>🍃 Configuration des Feuilles</h3>";
@@ -394,10 +453,10 @@ String getHTML() {
       html += "</select>";
     }
     html += "<br/><br/><label>Sensibilité tactile (" + String(sensitivityPct) + "%) :</label>";
-    html += "<input type='range' name='sens' min='50' max='95' value='" + String(sensitivityPct) + "'>";
+    html += "<input type='range' name='sens' min='50' max='95' value='" + String(sensitivityPct) + "' oninput=\"this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'\">";
     html += "<button type='submit'>💾 Enregistrer la Configuration</button></form>";
 
-    html += "<div class='card'><button onclick=\"fetch('/cal')\">🔄 Recalibrer les Feuilles</button></div>";
+    html += "<div class='card'><button onclick=\"fetch('/cal').then(()=>alert('Feuilles recalibrées !'))\">🔄 Recalibrer les Feuilles</button></div>";
   }
 
   html += "<div class='footer-copy' id='copyBtn' onclick='handleCopyClick()'>";
@@ -472,9 +531,9 @@ void setupWebServer() {
 
   server.on("/wizard_save", HTTP_POST, []() {
     for (int i = 0; i < 4; i++) {
-      if (server.hasArg("n" + String(i))) leafNoteIdx[i] = server.arg("n" + String(i)).toInt();
+      if (server.hasArg("n" + String(i))) leafNoteIdx[i] = constrain(server.arg("n" + String(i)).toInt(), 0, NUM_NOTES - 1);
     }
-    if (server.hasArg("sens")) sensitivityPct = server.arg("sens").toInt();
+    if (server.hasArg("sens")) sensitivityPct = constrain(server.arg("sens").toInt(), 50, 95);
     if (server.hasArg("wifi_ssid")) savedSSID = server.arg("wifi_ssid");
     if (server.hasArg("wifi_pass")) savedPass = server.arg("wifi_pass");
 
@@ -494,16 +553,17 @@ void setupWebServer() {
 
     saveSettings();
     updateAvailable = false;
-    checkGitHubVersionAuto();
+    updateStatusMessage = "";
+    checkGitHubVersionAuto(true);
     server.sendHeader("Location", "/");
     server.send(303);
   });
 
   server.on("/save", HTTP_POST, []() {
     for (int i = 0; i < 4; i++) {
-      if (server.hasArg("n" + String(i))) leafNoteIdx[i] = server.arg("n" + String(i)).toInt();
+      if (server.hasArg("n" + String(i))) leafNoteIdx[i] = constrain(server.arg("n" + String(i)).toInt(), 0, NUM_NOTES - 1);
     }
-    if (server.hasArg("sens")) sensitivityPct = server.arg("sens").toInt();
+    if (server.hasArg("sens")) sensitivityPct = constrain(server.arg("sens").toInt(), 50, 95);
     saveSettings();
     server.sendHeader("Location", "/");
     server.send(303);
