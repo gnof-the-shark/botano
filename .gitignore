@@ -1,0 +1,13 @@
+# Fichiers audio et projet Ableton locaux
+Botano Project/
+*.als
+*.wav
+*.mp3
+*.mid
+*.asd
+Projet complet.html
+
+# Fichiers système Windows
+Desktop.ini
+Thumbs.db
+*.tmp
