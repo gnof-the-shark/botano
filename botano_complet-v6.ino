@@ -188,7 +188,7 @@ void loadSettings() {
 
 void saveSettings() {
   prefs.begin("botano", false);
-  prefs.setBool("configured", true);
+  prefs.putBool("configured", true);
   prefs.putInt("sens", sensitivityPct);
   prefs.putString("ssid", savedSSID);
   prefs.putString("pass", savedPass);
