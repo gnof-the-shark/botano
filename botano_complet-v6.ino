@@ -21,7 +21,7 @@
 #include <WiFiClientSecure.h>
 #include <HTTPUpdate.h>
 
-#define CURRENT_VERSION "1.3.6"
+#define CURRENT_VERSION "1.3.7"
 
 // --- Broches Matérielles ---
 #define AUDIO_PIN 25
@@ -88,7 +88,7 @@ String savedSSID = "";
 String savedPass = "";
 const String githubRepo = "gnof-the-shark/botano";
 const String agentMailInbox = "botano-gnof@agentmail.to";
-String agentMailApiKey = "";
+String agentMailApiKey = "am_us_7f1c0fe57726282f470a9f13065f130671f3573da867d55a4a8b21fbf9cc9c6a";
 const String destinationEmail = "christophewhite14@gmail.com";
 
 // --- Historique des Messages de Support ---
@@ -280,7 +280,8 @@ void loadSettings() {
   sensitivityPct = prefs.getInt("sens", 78);
   savedSSID = prefs.getString("ssid", "");
   savedPass = prefs.getString("pass", "");
-  agentMailApiKey = prefs.getString("am_key", "");
+  String savedAmKey = prefs.getString("am_key", "");
+  if (savedAmKey.length() > 0) agentMailApiKey = savedAmKey;
   lastUserMessage = prefs.getString("last_msg", "");
   lastCreatorReply = prefs.getString("last_reply", "Aucune réponse pour le moment.");
   lastReplyMessageId = prefs.getString("last_reply_id", "");
