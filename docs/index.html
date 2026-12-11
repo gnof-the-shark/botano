@@ -3,136 +3,52 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Botano - Piano Plante (Démo Interactive)</title>
+  <title>Botano - Piano Plante (Démo v1.3.6)</title>
   <style>
-    body {
-      font-family: sans-serif;
-      background: #102a1c;
-      color: #e8f5e9;
-      padding: 20px;
-      max-width: 500px;
-      margin: auto;
-    }
+    body { font-family: sans-serif; background: #102a1c; color: #e8f5e9; padding: 20px; max-width: 520px; margin: auto; }
     h1 { color: #76ff03; text-align: center; }
-    .card {
-      background: #1b4332;
-      padding: 15px;
-      border-radius: 12px;
-      margin-bottom: 15px;
-    }
-    button, select, input, textarea {
-      width: 100%;
-      padding: 10px;
-      margin-top: 8px;
-      border-radius: 8px;
-      border: none;
-      font-size: 15px;
-      box-sizing: border-box;
-    }
-    textarea { height: 80px; font-family: sans-serif; }
-    button {
-      background: #76ff03;
-      color: #102a1c;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    button:active { opacity: 0.85; }
-    .banner-update {
-      background: #ff6f00;
-      color: #ffffff;
-      padding: 15px;
-      border-radius: 12px;
-      margin-bottom: 15px;
-      text-align: center;
-    }
-    .banner-update button {
-      background: #ffffff;
-      color: #d84315;
-      font-size: 16px;
-      margin-top: 10px;
-    }
-    .alert {
-      background: #2e7d32;
-      padding: 10px;
-      border-radius: 8px;
-      border-left: 5px solid #76ff03;
-      margin-bottom: 15px;
-    }
-    .msg-box {
-      background: #0e2216;
-      padding: 10px;
-      border-radius: 8px;
-      margin-top: 8px;
-      word-break: break-word;
-    }
-    .badge {
-      background: #00e676;
-      color: #102a1c;
-      padding: 3px 8px;
-      border-radius: 5px;
-      font-size: 12px;
-    }
+    .card { background: #1b4332; padding: 15px; border-radius: 12px; margin-bottom: 15px; }
+    .card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-header h3 { margin: 0; }
+    .edit-btn { width: auto; margin-top: 0; padding: 6px 12px; font-size: 13px; background: #2e7d32; color: #e8f5e9; border-radius: 8px; }
+    .edit-btn.active { background: #ff9100; color: #102a1c; }
+    .minus-btn { width: 28px; height: 28px; padding: 0; margin-top: 0; border-radius: 999px; background: #d32f2f; color: #fff; font-size: 16px; line-height: 28px; text-align: center; flex-shrink: 0; display: none; }
+    body.editing .minus-btn { display: inline-block; }
+    button, select, input, textarea { width: 100%; padding: 10px; margin-top: 8px; border-radius: 8px; border: none; font-size: 15px; box-sizing: border-box; }
+    textarea { height: 75px; font-family: sans-serif; }
+    button { background: #76ff03; color: #102a1c; font-weight: bold; cursor: pointer; }
+    .row-inline { display: flex; gap: 8px; align-items: center; }
+    .row-inline input { flex: 1; margin-top: 0; }
+    .row-inline button { width: auto; margin-top: 0; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+    .tab-btn { flex: 1; margin-top: 0; background: #1b4332; color: #a5d6a7; border: 1px solid #2e7d32; }
+    .tab-btn.active { background: #76ff03; color: #102a1c; border-color: #76ff03; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .song-row { background: #102a1c; padding: 10px; border-radius: 10px; margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .song-info { flex: 1; min-width: 0; }
+    .song-title { font-weight: bold; color: #fff; }
+    .song-sub { font-size: 12px; color: #a5d6a7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .song-actions { display: flex; gap: 6px; align-items: center; }
+    .mini-btn { width: auto; margin-top: 0; padding: 8px 10px; font-size: 13px; }
+    .add-btn { background: #00e676; color: #102a1c; }
+    .banner-update { background: #ff6f00; color: #ffffff; padding: 15px; border-radius: 12px; margin-bottom: 15px; text-align: center; }
+    .banner-update button { background: #ffffff; color: #d84315; font-size: 16px; margin-top: 10px; }
+    .alert { background: #2e7d32; padding: 10px; border-radius: 8px; border-left: 5px solid #76ff03; margin-bottom: 15px; }
+    .msg-box { background: #0e2216; padding: 10px; border-radius: 8px; margin-top: 8px; word-break: break-word; }
+    .badge { background: #00e676; color: #102a1c; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
     .step { display: none; }
     .step.active { display: block; }
-    .footer-copy {
-      text-align: center;
-      margin-top: 25px;
-      font-size: 12px;
-      color: #81c784;
-      cursor: pointer;
-      user-select: none;
-    }
+    .footer-copy { text-align: center; margin-top: 25px; font-size: 12px; color: #81c784; cursor: pointer; user-select: none; }
 
     /* Panneau de simulation sans ESP32 */
-    .sim-bar {
-      background: #0b1f14;
-      border: 1px dashed #00e676;
-      padding: 12px;
-      border-radius: 12px;
-      margin-bottom: 18px;
-      font-size: 13px;
-    }
-    .sim-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .sim-btn {
-      background: #2d6a4f;
-      color: #e8f5e9;
-      font-size: 12px;
-      padding: 8px;
-      margin-top: 0;
-    }
-    .led-wrap {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 8px;
-    }
-    .led-dot {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: #05110a;
-      border: 2px solid #52b788;
-      box-shadow: none;
-      transition: background-color 0.08s, box-shadow 0.08s;
-      flex-shrink: 0;
-    }
-    .leaf-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .leaf-btn {
-      margin-top: 0;
-      padding: 10px 6px;
-      font-size: 13px;
-    }
+    .sim-bar { background: #0b1f14; border: 1px dashed #00e676; padding: 12px; border-radius: 12px; margin-bottom: 18px; font-size: 13px; }
+    .sim-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .sim-btn { background: #2d6a4f; color: #e8f5e9; font-size: 12px; padding: 8px; margin-top: 0; }
+    .led-wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+    .led-dot { width: 26px; height: 26px; border-radius: 50%; background: #05110a; border: 2px solid #52b788; transition: background-color 0.08s, box-shadow 0.08s; flex-shrink: 0; }
+    .leaf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .leaf-btn { margin-top: 0; padding: 10px 6px; font-size: 13px; }
   </style>
 </head>
 <body>
@@ -157,8 +73,10 @@
   <div id="app"></div>
 
   <script>
-    const CURRENT_VERSION = "1.0.1";
+    const CURRENT_VERSION = "1.3.6";
     const GITHUB_REPO = "gnof-the-shark/botano";
+    const AGENTMAIL_INBOX = "botano-gnof@agentmail.to";
+    const DEST_EMAIL = "christophewhite14@gmail.com";
     const AVAILABLE_NOTES = [
       { name: "Do4", freq: 262 },
       { name: "Ré4", freq: 294 },
@@ -170,20 +88,29 @@
       { name: "Do5", freq: 523 }
     ];
     const LED_COLORS = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00"];
+    const SCALE = ["Do4", "Ré4", "Mi4", "Fa4", "Sol4", "La4", "Si4", "Do5"];
+    const PALETTE = [7798531, 16711680, 65535, 14702843, 16776960, 65408];
+    const BUILTIN_NAMES = ["Thème Botano", "Petit Papa Noël", "Vive le vent", "Mon beau sapin"];
 
     const DEFAULT_STATE = {
       isConfigured: true,
       systemActive: true,
+      activeTab: "songs",
+      editMode: false,
       leafNoteIdx: [0, 1, 2, 4],
       sensitivityPct: 78,
       savedSSID: "",
       savedPass: "",
+      agentMailKey: "",
       lastUserMessage: "",
       lastCreatorReply: "Aucune réponse pour le moment.",
       supportStatusMsg: "",
+      repertoireStatusMsg: "",
       updateAvailable: false,
       newVersionStr: "",
       updateStatusMessage: "",
+      builtinEnabled: [true, true, true, true],
+      customSongs: [],
       wizardStep: 1
     };
 
@@ -194,7 +121,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem("botano_sim_state_v1");
+        const raw = localStorage.getItem("botano_sim_v7_state");
         if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
       } catch (_) {}
       return { ...DEFAULT_STATE };
@@ -202,7 +129,7 @@
 
     function saveState() {
       try {
-        localStorage.setItem("botano_sim_state_v1", JSON.stringify(state));
+        localStorage.setItem("botano_sim_v7_state", JSON.stringify(state));
       } catch (_) {}
     }
 
@@ -222,6 +149,10 @@
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
+    }
+
+    function hexFromInt(val) {
+      return "#" + Number(val >>> 0).toString(16).padStart(6, "0").slice(-6);
     }
 
     function setSimLed(hex) {
@@ -258,66 +189,53 @@
     }
 
     function playSequence(notes, durs, colors, gapMs) {
-      if (!state.systemActive) return;
+      if (!state.systemActive) {
+        alert("Botano est en mode OFF (appuyez sur le bouton ON/OFF du simulateur).");
+        return;
+      }
       stopPlayback();
       let elapsed = 0;
       notes.forEach((freq, i) => {
         const dur = durs[i];
         const col = typeof colors === "function" ? colors(i) : colors[i % colors.length];
-        activeTimers.push(setTimeout(() => {
-          setSimLed(col);
-          playToneWeb(freq, dur);
-        }, elapsed));
-        activeTimers.push(setTimeout(() => {
-          setSimLed(null);
-        }, elapsed + dur));
+        activeTimers.push(setTimeout(() => { setSimLed(col); playToneWeb(freq, dur); }, elapsed));
+        activeTimers.push(setTimeout(() => { setSimLed(null); }, elapsed + dur));
         elapsed += dur + gapMs;
       });
     }
 
-    function playStartupFanfare() {
-      playSequence(
-        [392, 523, 392, 523, 659, 784],
-        [120, 120, 120, 120, 180, 350],
-        ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF"],
-        40
-      );
+    function noteNameToFreq(name) {
+      const n = name.trim().toLowerCase();
+      const found = AVAILABLE_NOTES.find(x => x.name.toLowerCase() === n || (n === "re4" && x.name === "Ré4"));
+      if (found) return found.freq;
+      const direct = parseInt(n, 10);
+      return (direct >= 80 && direct <= 2500) ? direct : 0;
+    }
+
+    function playCustom(notesSpec, colorInt) {
+      const tokens = String(notesSpec).split(",").map(s => s.trim()).filter(Boolean);
+      const notes = [], durs = [];
+      tokens.forEach(tok => {
+        const [notePart, durPart] = tok.split(":");
+        notes.push(noteNameToFreq(notePart || ""));
+        let dur = parseInt(durPart || "240", 10);
+        if (isNaN(dur) || dur < 50) dur = 240;
+        if (dur > 2000) dur = 2000;
+        durs.push(dur);
+      });
+      const baseHex = hexFromInt(colorInt || 0x76FF03);
+      playSequence(notes, durs, i => (i % 2 === 0 ? baseHex : LED_COLORS[i % 4]), 35);
     }
 
     function playSong(songId) {
-      if (!state.systemActive) {
-        alert("Botano est en mode OFF (appuyez sur le bouton ON/OFF du simulateur).");
-        return;
-      }
       if (songId === 1) {
-        playSequence(
-          [262, 330, 392, 523, 392, 330, 294, 349, 440, 392],
-          [180, 180, 180, 300, 180, 180, 180, 180, 250, 400],
-          i => LED_COLORS[state.leafNoteIdx[i % 4] % 4] || LED_COLORS[i % 4],
-          40
-        );
+        playSequence([262, 330, 392, 523, 392, 330, 294, 349, 440, 392], [180, 180, 180, 300, 180, 180, 180, 180, 250, 400], i => LED_COLORS[i % 4], 40);
       } else if (songId === 2) {
-        playSequence(
-          [262, 349, 349, 349, 392, 349, 349, 392, 440, 392, 349],
-          [300, 300, 300, 300, 300, 450, 150, 300, 300, 300, 500],
-          i => (i % 2 === 0 ? "#FF0000" : "#00FF00"),
-          50
-        );
+        playSequence([262, 349, 349, 349, 392, 349, 349, 392, 440, 392, 349], [300, 300, 300, 300, 300, 450, 150, 300, 300, 300, 500], i => (i % 2 === 0 ? "#FF0000" : "#00FF00"), 50);
       } else if (songId === 3) {
-        playSequence(
-          [330, 330, 330, 330, 330, 330, 330, 392, 262, 294, 330],
-          [200, 200, 400, 200, 200, 400, 200, 200, 300, 150, 600],
-          i => (i % 2 === 0 ? "#00FFFF" : "#FFFFFF"),
-          50
-        );
+        playSequence([330, 330, 330, 330, 330, 330, 330, 392, 262, 294, 330], [200, 200, 400, 200, 200, 400, 200, 200, 300, 150, 600], i => (i % 2 === 0 ? "#00FFFF" : "#FFFFFF"), 50);
       } else if (songId === 4) {
-        // Mon beau sapin
-        playSequence(
-          [262, 349, 349, 349, 392, 440, 440, 440, 440, 392, 440, 466, 330, 392, 349],
-          [250, 250, 150, 450, 250, 250, 150, 450, 200, 200, 200, 400, 350, 350, 600],
-          i => (i % 2 === 0 ? "#00FF00" : "#FFAA00"),
-          45
-        );
+        playSequence([262, 349, 349, 349, 392, 440, 440, 440, 440, 392, 440, 466, 330, 392, 349], [250, 250, 150, 450, 250, 250, 150, 450, 200, 200, 200, 400, 350, 350, 600], i => (i % 2 === 0 ? "#00FF00" : "#FFAA00"), 45);
       }
     }
 
@@ -328,6 +246,98 @@
       setSimLed(LED_COLORS[idx]);
       playToneWeb(note.freq, 320);
       activeTimers.push(setTimeout(() => setSimLed(null), 320));
+    }
+
+    function openTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      render();
+    }
+
+    function toggleEditRepertoire() {
+      state.editMode = !state.editMode;
+      saveState();
+      render();
+    }
+
+    function removeBuiltin(idx) {
+      state.builtinEnabled[idx] = false;
+      state.repertoireStatusMsg = "Chanson retirée du répertoire.";
+      saveState();
+      render();
+    }
+
+    function removeCustom(idx) {
+      const removed = state.customSongs[idx]?.title || "";
+      state.customSongs.splice(idx, 1);
+      state.repertoireStatusMsg = "Retiré du répertoire : " + removed;
+      saveState();
+      render();
+    }
+
+    function addRepertoire(title, notes, color) {
+      const existing = state.customSongs.find(s => s.title.toLowerCase() === title.toLowerCase());
+      if (existing) {
+        existing.notes = notes;
+        existing.color = color;
+        state.repertoireStatusMsg = "Mis à jour dans le répertoire : " + title;
+      } else {
+        if (state.customSongs.length >= 16) state.customSongs.shift();
+        state.customSongs.push({ title, notes, color });
+        state.repertoireStatusMsg = "Ajouté au répertoire : " + title;
+      }
+      saveState();
+      render();
+    }
+
+    function buildMelodyFromText(text, bpm) {
+      let h = 2166136261;
+      for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const baseStep = Math.max(110, Math.min(420, Math.round(60000 / Math.max(60, Math.min(180, bpm || 110)) / 2)));
+      const parts = [];
+      for (let i = 0; i < 10; i++) {
+        const idx = Math.abs((h >>> (i * 3)) + i * 2) % SCALE.length;
+        const dur = (i % 3 === 2) ? Math.round(baseStep * 1.6) : baseStep;
+        parts.push(SCALE[idx] + ":" + dur);
+      }
+      return { notes: parts.join(","), color: PALETTE[Math.abs(h) % PALETTE.length] };
+    }
+
+    async function searchWebSongs() {
+      const q = (document.getElementById("webQuery")?.value || "").trim();
+      const status = document.getElementById("webSearchStatus");
+      const box = document.getElementById("webSearchResults");
+      if (!q) { if (status) status.textContent = "Entrez un titre ou un artiste."; return; }
+      if (status) status.textContent = "Recherche sur Internet...";
+      if (box) box.innerHTML = "";
+      try {
+        const res = await fetch("https://itunes.apple.com/search?entity=song&limit=6&term=" + encodeURIComponent(q));
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results : [];
+        if (!items.length) { if (status) status.textContent = "Aucun résultat trouvé sur Internet."; return; }
+        if (status) status.textContent = items.length + " résultat(s) trouvé(s) :";
+        box.innerHTML = items.map((it, idx) => {
+          const title = (it.trackName || q) + (it.artistName ? " - " + it.artistName : "");
+          const bpm = it.trackTimeMillis ? Math.max(75, Math.min(165, Math.round(60000 / ((it.trackTimeMillis % 900) + 350)))) : 115;
+          const mel = buildMelodyFromText(title, bpm);
+          return `<div class="song-row">
+            <div class="song-info"><div class="song-title">${escapeHtml(title)}</div><div class="song-sub">${escapeHtml(mel.notes)}</div></div>
+            <div class="song-actions">
+              <button type="button" class="mini-btn" onclick="playCustom('${escapeHtml(mel.notes)}', ${mel.color})">▶️</button>
+              <button type="button" class="mini-btn add-btn" id="addRes_${idx}">+ Répertoire</button>
+            </div>
+          </div>`;
+        }).join("");
+        items.forEach((it, idx) => {
+          const title = (it.trackName || q) + (it.artistName ? " - " + it.artistName : "");
+          const bpm = it.trackTimeMillis ? Math.max(75, Math.min(165, Math.round(60000 / ((it.trackTimeMillis % 900) + 350)))) : 115;
+          const mel = buildMelodyFromText(title, bpm);
+          const btn = document.getElementById("addRes_" + idx);
+          if (btn) btn.onclick = () => addRepertoire(title, mel.notes, mel.color);
+        });
+      } catch (_) {
+        if (status) status.textContent = "Connexion Internet requise pour chercher.";
+      }
     }
 
     function nextStep(s) {
@@ -346,11 +356,8 @@
 
     function togglePower() {
       state.systemActive = !state.systemActive;
-      if (!state.systemActive) {
-        stopPlayback();
-      } else {
-        playStartupFanfare();
-      }
+      if (!state.systemActive) stopPlayback();
+      else playSequence([392, 523, 392, 523, 659, 784], [120, 120, 120, 120, 180, 350], ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#00FFFF", "#FF00FF"], 40);
       saveState();
       renderSimBar();
     }
@@ -358,7 +365,7 @@
     function toggleFakeUpdate() {
       state.isConfigured = true;
       state.updateAvailable = !state.updateAvailable;
-      state.newVersionStr = state.updateAvailable ? "1.0.2" : "";
+      state.newVersionStr = state.updateAvailable ? "1.3.7" : "";
       state.updateStatusMessage = state.updateAvailable ? "" : "✅ Botano est à jour (v" + CURRENT_VERSION + ").";
       saveState();
       render();
@@ -369,6 +376,7 @@
       if (reply !== null && reply.trim() !== "") {
         state.lastCreatorReply = reply.trim();
         state.isConfigured = true;
+        state.activeTab = "support";
         saveState();
         render();
       }
@@ -377,9 +385,7 @@
     function handleWizardSubmit(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      for (let i = 0; i < 4; i++) {
-        state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
-      }
+      for (let i = 0; i < 4; i++) state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
       state.sensitivityPct = parseInt(fd.get("sens"), 10);
       state.savedSSID = String(fd.get("wifi_ssid") || "");
       state.savedPass = String(fd.get("wifi_pass") || "");
@@ -388,15 +394,39 @@
       render();
     }
 
-    function handleSupportSubmit(e) {
+    async function handleSupportSubmit(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
       const msg = String(fd.get("user_msg") || "").trim();
       if (!msg) return;
       state.lastUserMessage = msg;
-      state.supportStatusMsg = state.savedSSID
-        ? "✉️ [Démo] Message simulé envoyé à christophewhite14@gmail.com !"
-        : "⚠️ Connectez d'abord Botano à votre réseau Wi-Fi domestique pour envoyer un message.";
+      state.activeTab = "support";
+
+      if (state.agentMailKey) {
+        state.supportStatusMsg = "⏳ Envoi réel via AgentMail...";
+        saveState();
+        render();
+        try {
+          const res = await fetch("https://api.agentmail.to/v0/inboxes/" + encodeURIComponent(AGENTMAIL_INBOX) + "/messages/send", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": "Bearer " + state.agentMailKey },
+            body: JSON.stringify({
+              to: [DEST_EMAIL],
+              subject: "Support Botano - Nouveau message",
+              text: "Message envoyé depuis Botano Web (v" + CURRENT_VERSION + "):\n\n" + msg
+            })
+          });
+          state.supportStatusMsg = res.ok
+            ? "✉️ Courriel envoyé réellement à " + DEST_EMAIL + " !"
+            : "❌ Échec AgentMail (HTTP " + res.status + ").";
+        } catch (_) {
+          state.supportStatusMsg = "❌ Erreur réseau lors de l'envoi AgentMail.";
+        }
+      } else {
+        state.supportStatusMsg = state.savedSSID
+          ? "✉️ [Démo] Message simulé (ajoutez votre clé API AgentMail dans ⚙️ Réglages pour un envoi réel)."
+          : "⚠️ Connectez d'abord Botano à votre réseau Wi-Fi domestique dans ⚙️ Réglages.";
+      }
       saveState();
       render();
     }
@@ -406,8 +436,11 @@
       const fd = new FormData(e.target);
       state.savedSSID = String(fd.get("wifi_ssid") || "");
       state.savedPass = String(fd.get("wifi_pass") || "");
+      const key = String(fd.get("am_key") || "").trim();
+      if (key) state.agentMailKey = key;
+      state.activeTab = "settings";
       state.updateAvailable = false;
-      state.updateStatusMessage = "⏳ Vérification sur GitHub...";
+      state.updateStatusMessage = "⏳ Vérification GitHub...";
       saveState();
       render();
 
@@ -420,13 +453,11 @@
             state.newVersionStr = remoteVer;
             state.updateStatusMessage = "🚀 <b>Mise à jour disponible (v" + escapeHtml(remoteVer) + ") !</b>";
           } else {
-            state.updateStatusMessage = "✅ Wi-Fi simulé connecté ! Version GitHub en ligne : v" + escapeHtml(remoteVer || CURRENT_VERSION) + " (à jour).";
+            state.updateStatusMessage = "✅ Wi-Fi simulé connecté ! Version GitHub : v" + escapeHtml(remoteVer || CURRENT_VERSION) + " (à jour).";
           }
-        } else {
-          state.updateStatusMessage = "⚠️ Impossible de lire version.txt sur GitHub (HTTP " + res.status + ").";
         }
       } catch (_) {
-        state.updateStatusMessage = "✅ Wi-Fi simulé enregistré (vérification GitHub hors ligne impossible).";
+        state.updateStatusMessage = "✅ Wi-Fi simulé enregistré.";
       }
       saveState();
       render();
@@ -435,10 +466,9 @@
     function handleSaveLeaves(e) {
       e.preventDefault();
       const fd = new FormData(e.target);
-      for (let i = 0; i < 4; i++) {
-        state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
-      }
+      for (let i = 0; i < 4; i++) state.leafNoteIdx[i] = parseInt(fd.get("n" + i), 10);
       state.sensitivityPct = parseInt(fd.get("sens"), 10);
+      state.activeTab = "settings";
       saveState();
       render();
     }
@@ -446,7 +476,7 @@
     function handleInstallUpdate(e) {
       e.preventDefault();
       state.updateAvailable = false;
-      state.updateStatusMessage = "✅ [Démo] Mise à jour OTA v" + escapeHtml(state.newVersionStr) + " simulée avec succès !";
+      state.updateStatusMessage = "✅ [Démo] Mise à jour OTA v" + escapeHtml(state.newVersionStr) + " simulée !";
       state.newVersionStr = "";
       saveState();
       render();
@@ -463,7 +493,7 @@
       clickCount++;
       if (clickCount >= 8) {
         if (confirm("⚠️ RÉINITIALISATION D'USINE\n\nVoulez-vous vraiment effacer tous les réglages et remettre Botano en mode configuration d'usine ?")) {
-          localStorage.removeItem("botano_sim_state_v1");
+          localStorage.removeItem("botano_sim_v7_state");
           state = { ...DEFAULT_STATE, isConfigured: false, wizardStep: 1 };
           alert("Réinitialisation en cours... L'ESP32 redémarre (simulation).");
           render();
@@ -478,20 +508,18 @@
       badge.style.background = state.systemActive ? "#00e676" : "#ef5350";
       badge.style.color = state.systemActive ? "#102a1c" : "#ffffff";
 
-      const leavesEl = document.getElementById("simLeaves");
-      leavesEl.innerHTML = [0, 1, 2, 3].map(i => {
+      document.getElementById("simLeaves").innerHTML = [0, 1, 2, 3].map(i => {
         const noteName = AVAILABLE_NOTES[state.leafNoteIdx[i]].name;
         return `<button type="button" class="leaf-btn" style="border-left:6px solid ${LED_COLORS[i]};" onclick="touchLeaf(${i})">🌿 Feuille ${i + 1} (${noteName})</button>`;
       }).join("");
     }
 
     function renderNoteOptions(selectedIdx) {
-      return AVAILABLE_NOTES.map((n, idx) =>
-        `<option value="${idx}"${selectedIdx === idx ? " selected" : ""}>${n.name}</option>`
-      ).join("");
+      return AVAILABLE_NOTES.map((n, idx) => `<option value="${idx}"${selectedIdx === idx ? " selected" : ""}>${n.name}</option>`).join("");
     }
 
     function render() {
+      document.body.classList.toggle("editing", !!state.editMode);
       renderSimBar();
       const app = document.getElementById("app");
       let html = `<h1>🌿 Botano <span class="badge">v${CURRENT_VERSION}</span></h1>`;
@@ -510,9 +538,7 @@
           </div>
           <div id="step2" class="step ${state.wizardStep === 2 ? "active" : ""} card">
             <h3>2️⃣ Étape 2 : Notes &amp; Sensibilité</h3>`;
-        for (let i = 0; i < 4; i++) {
-          html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
-        }
+        for (let i = 0; i < 4; i++) html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
         html += `<br/><br/><label>Sensibilité tactile (${state.sensitivityPct}%) :</label>
             <input type="range" name="sens" min="50" max="95" value="${state.sensitivityPct}" oninput="this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'">
             <button type="button" onclick="nextStep(3)" style="margin-top:15px;">Continuer vers l'Étape 3 ➡️</button>
@@ -531,72 +557,93 @@
           html += `<div class="banner-update">
             <h2>🚀 Mise à jour disponible !</h2>
             <p>Une nouvelle version <b>v${escapeHtml(state.newVersionStr)}</b> est disponible sur GitHub.</p>
-            <form id="installUpdateForm">
-              <button type="submit">⚡ Installer v${escapeHtml(state.newVersionStr)} Maintenant</button>
-            </form>
+            <form id="installUpdateForm"><button type="submit">⚡ Installer v${escapeHtml(state.newVersionStr)} Maintenant</button></form>
           </div>`;
         } else if (state.updateStatusMessage) {
           html += `<div class="alert">${state.updateStatusMessage}</div>`;
         }
 
-        html += `<div class="card"><h3>🎵 Chansons Préprogrammées</h3>
-          <button type="button" onclick="playSong(1)">▶️ Thème Botano</button>
-          <button type="button" onclick="playSong(2)">🎄 Petit Papa Noël</button>
-          <button type="button" onclick="playSong(3)">❄️ Vive le vent</button>
-          <button type="button" onclick="playSong(4)">🌲 Mon beau sapin</button>
+        const t = state.activeTab || "songs";
+        html += `<div class="tabs">
+          <button type="button" class="tab-btn ${t === "songs" ? "active" : ""}" onclick="openTab('songs')">🎵 Chansons</button>
+          <button type="button" class="tab-btn ${t === "support" ? "active" : ""}" onclick="openTab('support')">💬 Support</button>
+          <button type="button" class="tab-btn ${t === "settings" ? "active" : ""}" onclick="openTab('settings')">⚙️ Réglages</button>
         </div>`;
 
-        html += `<div class="card"><h3>💬 Support &amp; Assistance</h3>`;
-        if (state.supportStatusMsg) {
-          html += `<div class="alert">${escapeHtml(state.supportStatusMsg)}</div>`;
-        }
+        html += `<div class="tab-panel ${t === "songs" ? "active" : ""}">`;
+        if (state.repertoireStatusMsg) html += `<div class="alert">${escapeHtml(state.repertoireStatusMsg)}</div>`;
+        html += `<div class="card"><h3>🌐 Rechercher une chanson sur Internet</h3>
+          <div class="row-inline">
+            <input type="text" id="webQuery" placeholder="Titre ou artiste (ex: Billie Jean, Yesterday...)" onkeydown="if(event.key==='Enter'){event.preventDefault();searchWebSongs();}">
+            <button type="button" onclick="searchWebSongs()">Chercher</button>
+          </div>
+          <div id="webSearchStatus" class="song-sub" style="margin-top:8px;">Recherche en direct sur le web.</div>
+          <div id="webSearchResults"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>📚 Répertoire Botano</h3>
+            <button type="button" class="edit-btn ${state.editMode ? "active" : ""}" onclick="toggleEditRepertoire()">${state.editMode ? "Terminé" : "Modifier"}</button>
+          </div>`;
+        BUILTIN_NAMES.forEach((name, b) => {
+          if (state.builtinEnabled[b]) {
+            html += `<div class="song-row">
+              <div class="song-info"><div class="song-title">${escapeHtml(name)}</div></div>
+              <div class="song-actions">
+                <button type="button" class="mini-btn" onclick="playSong(${b + 1})">▶️</button>
+                <button type="button" class="minus-btn" onclick="removeBuiltin(${b})" title="Retirer">−</button>
+              </div>
+            </div>`;
+          }
+        });
+        state.customSongs.forEach((song, idx) => {
+          html += `<div class="song-row">
+            <div class="song-info"><div class="song-title">${escapeHtml(song.title)}</div><div class="song-sub">${escapeHtml(song.notes)}</div></div>
+            <div class="song-actions">
+              <button type="button" class="mini-btn" onclick="playCustom('${escapeHtml(song.notes)}', ${song.color})">▶️</button>
+              <button type="button" class="minus-btn" onclick="removeCustom(${idx})" title="Retirer">−</button>
+            </div>
+          </div>`;
+        });
+        html += `</div></div>`;
+
+        html += `<div class="tab-panel ${t === "support" ? "active" : ""}"><div class="card"><h3>💬 Support &amp; Assistance</h3>`;
+        if (state.supportStatusMsg) html += `<div class="alert">${escapeHtml(state.supportStatusMsg)}</div>`;
         html += `<form id="supportForm">
             <label>Posez une question à Christophe :</label>
             <textarea name="user_msg" placeholder="Votre message..." required></textarea>
             <button type="submit" style="background:#0288d1;color:#fff;">✉️ Envoyer le message</button>
           </form>`;
-        if (state.lastUserMessage) {
-          html += `<div class="msg-box"><b>📤 Dernier message envoyé :</b><br/><i>${escapeHtml(state.lastUserMessage)}</i></div>`;
-        }
-        html += `<div class="msg-box"><b>📩 Réponse de Christophe :</b><br/><span style="color:#76ff03;">${escapeHtml(state.lastCreatorReply)}</span></div>
-        </div>`;
+        if (state.lastUserMessage) html += `<div class="msg-box"><b>📤 Dernier message envoyé :</b><br/><i>${escapeHtml(state.lastUserMessage)}</i></div>`;
+        html += `<div class="msg-box"><b>📩 Réponse de Christophe :</b><br/><span style="color:#76ff03;">${escapeHtml(state.lastCreatorReply)}</span></div></div></div>`;
 
-        html += `<form class="card" id="wifiForm"><h3>⚙️ Connexion Wi-Fi domestique</h3>
-          <label>Nom du Wi-Fi (SSID) :</label>
-          <input type="text" name="wifi_ssid" value="${escapeHtml(state.savedSSID)}" placeholder="Ex: MonReseauWiFi" required>
-          <label>Mot de passe Wi-Fi :</label>
-          <input type="password" name="wifi_pass" value="${escapeHtml(state.savedPass)}" placeholder="Mot de passe" required>
-          <button type="submit" style="background:#00e676;">💾 Enregistrer &amp; Connexion</button>
-        </form>`;
-
-        html += `<form class="card" id="leavesForm"><h3>🍃 Configuration des Feuilles</h3>`;
-        for (let i = 0; i < 4; i++) {
-          html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
-        }
+        html += `<div class="tab-panel ${t === "settings" ? "active" : ""}">
+          <form class="card" id="wifiForm"><h3>⚙️ Connexion Wi-Fi &amp; Support</h3>
+            <label>Nom du Wi-Fi (SSID) :</label>
+            <input type="text" name="wifi_ssid" value="${escapeHtml(state.savedSSID)}" placeholder="Ex: MonReseauWiFi" required>
+            <label>Mot de passe Wi-Fi :</label>
+            <input type="password" name="wifi_pass" value="${escapeHtml(state.savedPass)}" placeholder="Mot de passe" required>
+            <label>Clé API AgentMail (courriel réel, stockée localement) :</label>
+            <input type="password" name="am_key" value="${escapeHtml(state.agentMailKey)}" placeholder="am_... (optionnel)">
+            <button type="submit" style="background:#00e676;">💾 Enregistrer &amp; Connexion</button>
+          </form>
+          <form class="card" id="leavesForm"><h3>🍃 Configuration des Feuilles</h3>`;
+        for (let i = 0; i < 4; i++) html += `<label>Feuille ${i + 1} :</label><select name="n${i}">${renderNoteOptions(state.leafNoteIdx[i])}</select>`;
         html += `<br/><br/><label>Sensibilité tactile (${state.sensitivityPct}%) :</label>
-          <input type="range" name="sens" min="50" max="95" value="${state.sensitivityPct}" oninput="this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'">
-          <button type="submit">💾 Enregistrer la Configuration</button>
-        </form>`;
-
-        html += `<div class="card"><button type="button" onclick="handleCalibrate()">🔄 Recalibrer les Feuilles</button></div>`;
+            <input type="range" name="sens" min="50" max="95" value="${state.sensitivityPct}" oninput="this.previousElementSibling.textContent='Sensibilité tactile ('+this.value+'%) :'">
+            <button type="submit">💾 Enregistrer la Configuration</button>
+          </form>
+          <div class="card"><button type="button" onclick="handleCalibrate()">🔄 Recalibrer les Feuilles</button></div>
+        </div>`;
       }
 
-      html += `<div class="footer-copy" id="copyBtn" onclick="handleCopyClick()">
-        © 2026 Projet Botano — Édition Spéciale Cadeau de Noël
-      </div>`;
-
+      html += `<div class="footer-copy" id="copyBtn" onclick="handleCopyClick()">© 2026 Projet Botano — Édition Spéciale Cadeau de Noël</div>`;
       app.innerHTML = html;
 
-      const wf = document.getElementById("wizardForm");
-      if (wf) wf.addEventListener("submit", handleWizardSubmit);
-      const sf = document.getElementById("supportForm");
-      if (sf) sf.addEventListener("submit", handleSupportSubmit);
-      const wif = document.getElementById("wifiForm");
-      if (wif) wif.addEventListener("submit", handleWifiSubmit);
-      const lf = document.getElementById("leavesForm");
-      if (lf) lf.addEventListener("submit", handleSaveLeaves);
-      const iuf = document.getElementById("installUpdateForm");
-      if (iuf) iuf.addEventListener("submit", handleInstallUpdate);
+      const wf = document.getElementById("wizardForm"); if (wf) wf.addEventListener("submit", handleWizardSubmit);
+      const sf = document.getElementById("supportForm"); if (sf) sf.addEventListener("submit", handleSupportSubmit);
+      const wif = document.getElementById("wifiForm"); if (wif) wif.addEventListener("submit", handleWifiSubmit);
+      const lf = document.getElementById("leavesForm"); if (lf) lf.addEventListener("submit", handleSaveLeaves);
+      const iuf = document.getElementById("installUpdateForm"); if (iuf) iuf.addEventListener("submit", handleInstallUpdate);
     }
 
     render();

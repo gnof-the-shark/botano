@@ -7,7 +7,9 @@ Botano Project/
 *.asd
 Projet complet.html
 
-# Fichiers système Windows
+# Fichiers système Windows et secrets locaux
 Desktop.ini
 Thumbs.db
 *.tmp
+*.local.*
+agentmail-credentials.local.txt
